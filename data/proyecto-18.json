@@ -335,7 +335,7 @@
       "inicio": "2026-12-09",
       "fin": "2026-12-09",
       "dependencia": "T-24",
-      "estado": "Pendiente"
+      "estado": "Completada"
     },
     {
       "id": "T-27",
@@ -681,7 +681,7 @@
       "disponibilidad": "SLA publicado: 99,5 % por instancia individual y 99,99 % con instancias en varias zonas. El proyecto usa una sola zona (us-east-1a) con respaldo y snapshots.",
       "costo": 18.83,
       "supuestos": "2 instancias de 1 vCPU y 1 GiB (t3.micro), Linux, 730 horas al mes, 1 IPv4 pública, región us-east-1. USD 0,0104 por hora de instancia (USD 7,59 al mes cada una) y USD 0,005 por hora de IPv4 pública (USD 3,65 al mes). No incluye almacenamiento ni transferencia, de magnitud similar entre proveedores.",
-      "fuente": "Calculadora oficial de precios de AWS: https://calculator.aws/",
+      "fuente": "Precios por hora publicados por AWS, consultables en su calculadora oficial: https://calculator.aws/",
       "beneficios": "Es el proveedor de la asignatura; la VPC y los Security Groups cumplen directamente el aislamiento exigido; el Learner Lab permite evidenciar la solución sin costo propio; snapshots y VPC integrados.",
       "limitaciones": "En el Learner Lab no se puede cifrar el volumen de arranque y las sesiones se detienen cada cierto tiempo; el costo de la IPv4 pública se cobra aparte.",
       "riesgos": "Configuración incorrecta de Security Groups o rutas puede exponer la base de datos; dependencia de la cuenta educativa y de su presupuesto."
@@ -693,7 +693,7 @@
       "disponibilidad": "SLA publicado: 99,9 % para una VM con discos premium y 99,99 % con zonas de disponibilidad. Respaldo mediante Azure Backup (costo adicional).",
       "costo": 18.83,
       "supuestos": "2 máquinas virtuales B1s (1 vCPU y 1 GiB), Linux, 730 horas al mes, 1 IPv4 pública estándar, región East US. USD 0,0104 por hora de VM (USD 7,59 al mes cada una) y USD 0,005 por hora de IPv4 pública (USD 3,65 al mes). No incluye almacenamiento ni transferencia.",
-      "fuente": "Calculadora oficial de precios de Azure: https://azure.microsoft.com/pricing/calculator/",
+      "fuente": "Precios por hora publicados por Microsoft Azure, consultables en su calculadora oficial: https://azure.microsoft.com/pricing/calculator/",
       "beneficios": "Cifrado de discos por defecto, buena integración con identidades corporativas y herramientas de seguridad nativas.",
       "limitaciones": "No hay entorno de laboratorio institucional para evidenciar la solución; el modelo de red usa grupos de seguridad por subred o interfaz, distinto al exigido en la pauta.",
       "riesgos": "Costo no controlado fuera de un entorno educativo; curva de aprendizaje y migración de la configuración AWS ya endurecida."
@@ -705,7 +705,7 @@
       "disponibilidad": "SLA publicado: 99,5 % para una instancia individual y 99,99 % con instancias en varias zonas. Respaldo mediante instantáneas programadas.",
       "costo": 15.87,
       "supuestos": "2 instancias e2-micro (CPU compartida y 1 GiB), Linux, 730 horas al mes, 1 IPv4 externa, región us-central1. USD 6,11 al mes por instancia y USD 0,005 por hora de IPv4 externa (USD 3,65 al mes). No incluye almacenamiento ni transferencia.",
-      "fuente": "Calculadora oficial de precios de Google Cloud: https://cloud.google.com/products/calculator",
+      "fuente": "Precios por hora publicados por Google Cloud, consultables en su calculadora oficial: https://cloud.google.com/products/calculator",
       "beneficios": "Es la opción de menor costo mensual estimado y cifra los discos por defecto.",
       "limitaciones": "CPU compartida con menor rendimiento sostenido; sin entorno institucional de laboratorio; las reglas de firewall no se referencian por grupo de seguridad sino por etiqueta o cuenta de servicio.",
       "riesgos": "Rendimiento variable en e2-micro para la carga de la base de datos; necesidad de rehacer toda la configuración y las evidencias."
