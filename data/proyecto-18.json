@@ -1422,5 +1422,183 @@
       ],
       "estado": "Pendiente"
     }
-  ]
+  ],
+  "infraestructura": {
+    "topologia": [
+      {
+        "componente": "VPC-18",
+        "valor": "10.18.0.0/16",
+        "proposito": "Red aislada del proyecto (18 = número de lista)."
+      },
+      {
+        "componente": "subnet-publica-18",
+        "valor": "10.18.1.0/24, ruta 0.0.0.0/0 hacia IGW-18 (rt-publica-18)",
+        "proposito": "Publicación de la aplicación web en web-18."
+      },
+      {
+        "componente": "subnet-privada-18",
+        "valor": "10.18.2.0/24, tabla rt-privada-18 solo local, sin asignación automática de IP pública",
+        "proposito": "Alojamiento aislado de la base de datos."
+      },
+      {
+        "componente": "IGW-18",
+        "valor": "Internet Gateway asociado a VPC-18",
+        "proposito": "Salida a Internet de la subred pública."
+      },
+      {
+        "componente": "web-18",
+        "valor": "Ubuntu Server 24.04 en subred-publica-18, IP elástica, us-east-1a",
+        "proposito": "Aplicación web desarrollada por el estudiante y bastión SSH."
+      },
+      {
+        "componente": "bd-18",
+        "valor": "Ubuntu Server 24.04 en subnet-privada-18 (10.18.2.228), sin IP pública, us-east-1a",
+        "proposito": "Motor MariaDB de la aplicación."
+      }
+    ],
+    "securityGroups": [
+      {
+        "sg": "sg-web-18",
+        "puerto": "80 y 443 (HTTP/HTTPS)",
+        "origen": "0.0.0.0/0",
+        "justificacion": "Publicar la aplicación web a los socios."
+      },
+      {
+        "sg": "sg-web-18",
+        "puerto": "22 (SSH)",
+        "origen": "IP de administración del estudiante",
+        "justificacion": "Administración remota sin abrir SSH a Internet."
+      },
+      {
+        "sg": "sg-bd-18",
+        "puerto": "3306 (MariaDB)",
+        "origen": "sg-web-18",
+        "justificacion": "Solo la aplicación puede consultar la base; origen por grupo y no por rango de red."
+      },
+      {
+        "sg": "sg-bd-18",
+        "puerto": "22 (SSH)",
+        "origen": "sg-web-18",
+        "justificacion": "bd-18 se administra solo a través del bastión web-18."
+      }
+    ],
+    "endurecimiento": [
+      {
+        "area": "Identidades y directorios",
+        "configuracion": "Grupos administracion18, desarrollo18 y auditoria18; usuarios admin18, dev18 y audit18 (uno por grupo); directorios /srv/*18 con permisos restringidos.",
+        "justificacion": "Separación de funciones y responsabilidad individual.",
+        "control": [
+          "AC-2",
+          "AC-5"
+        ]
+      },
+      {
+        "area": "sudoers",
+        "configuracion": "Archivos en /etc/sudoers.d por grupo con Cmnd_Alias de comandos específicos; sin ALL para usuarios no administradores.",
+        "justificacion": "Mínimo privilegio y trazabilidad de comandos.",
+        "control": [
+          "AC-6"
+        ]
+      },
+      {
+        "area": "SSH",
+        "configuracion": "Drop-in /etc/ssh/sshd_config.d/10-hardening-18.conf: PermitRootLogin no, PasswordAuthentication no, MaxAuthTries 3, LoginGraceTime 30, ClientAliveInterval 300, ClientAliveCountMax 2, MaxSessions 2 y AllowGroups con los tres grupos.",
+        "justificacion": "Reducir la superficie de ataque del acceso remoto.",
+        "control": [
+          "AC-7",
+          "AC-12",
+          "AC-17"
+        ]
+      },
+      {
+        "area": "MFA",
+        "configuracion": "PAM con google-authenticator sin nullok y AuthenticationMethods publickey,keyboard-interactive:pam para administracion18.",
+        "justificacion": "Un segundo factor para la cuenta con mayores privilegios.",
+        "control": [
+          "IA-2(1)",
+          "IA-5"
+        ]
+      },
+      {
+        "area": "Cuenta predeterminada",
+        "configuracion": "Cuenta ubuntu bloqueada, caducada, con shell nologin y fuera de los grupos sudo, adm y lxd.",
+        "justificacion": "Eliminar una cuenta conocida y con privilegios.",
+        "control": [
+          "AC-2",
+          "AC-6"
+        ]
+      },
+      {
+        "area": "Sesiones",
+        "configuracion": "TMOUT 600 en el perfil de shell y parámetros ClientAlive en sshd.",
+        "justificacion": "Cerrar sesiones inactivas.",
+        "control": [
+          "AC-12"
+        ]
+      },
+      {
+        "area": "Cifrado en reposo",
+        "configuracion": "Contenedor LUKS2 /cifrado/respaldos18.img abierto como respaldos_cifrado18 y montado en /respaldos.",
+        "justificacion": "Los respaldos quedan ilegibles con el volumen cerrado.",
+        "control": [
+          "SC-28",
+          "SC-13",
+          "SC-12"
+        ]
+      },
+      {
+        "area": "Auditoría",
+        "configuracion": "auditd con reglas y claves passwd_18, sudoers_18, sudo_uso18 y sshd_18.",
+        "justificacion": "Trazabilidad de acciones privilegiadas.",
+        "control": [
+          "AU-2",
+          "AU-3",
+          "AU-12"
+        ]
+      },
+      {
+        "area": "Firewall de host",
+        "configuracion": "UFW en web-18 (80, 443 y 22) y en bd-18 (22 y 3306 solo desde la IP privada de web-18).",
+        "justificacion": "Segunda capa coherente con los Security Groups.",
+        "control": [
+          "SC-7",
+          "CM-7"
+        ]
+      },
+      {
+        "area": "Servicios",
+        "configuracion": "Apache con ServerTokens Prod, ServerSignature Off, cabeceras de seguridad y -Indexes; PHP con consultas preparadas; MariaDB en IP privada con local_infile desactivado y usuario exclusivo.",
+        "justificacion": "Mínima exposición de información y de funcionalidad.",
+        "control": [
+          "CM-6",
+          "CM-7",
+          "AC-3"
+        ]
+      }
+    ],
+    "disponibilidad": [
+      {
+        "item": "Zona de disponibilidad",
+        "detalle": "us-east-1a para ambas instancias, por simplicidad de red y costo; sin redundancia entre zonas (ver riesgos residuales)."
+      },
+      {
+        "item": "Respaldo diario",
+        "detalle": "Script respaldo_bd18.sh ejecutado por cron a las 03:30: volcado con mariadb-dump y --single-transaction, compresión, checksum SHA-256, almacenamiento en /respaldos (LUKS) y retención de 7 días. Se aborta si el volumen no está montado."
+      },
+      {
+        "item": "Restauración probada",
+        "detalle": "El último respaldo se cargó en la base temporal ti3062_18_restore y se compararon los conteos de las tres tablas con la base original; luego se eliminó la base temporal."
+      },
+      {
+        "item": "Snapshots",
+        "detalle": "Instantáneas de los volúmenes EBS de web-18 y bd-18 creadas desde la consola de AWS."
+      },
+      {
+        "item": "Operación tras un reinicio",
+        "detalle": "El volumen LUKS debe reabrirse a mano tras cada reinicio de las instancias; la IP elástica de web-18 se conserva."
+      }
+    ]
+  },
+  "evidencias": [],
+  "bitacora": []
 }
