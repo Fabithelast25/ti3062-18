@@ -1,0 +1,352 @@
+{
+  "meta": {
+    "estudiante": "Fabián Alfredo Robles Rivera",
+    "nombreCorto": "Fabián Robles",
+    "lista": 18,
+    "carrera": "Ingeniería en Informática",
+    "seccion": "P2-C1",
+    "institucion": "INACAP",
+    "asignatura": "TI3062 · Evaluación 4 · Proyecto Integrador Cloud",
+    "titulo": "CoopAndes: registro seguro de solicitudes de crédito en AWS",
+    "urlSistema": "https://ti3062-18.pages.dev",
+    "urlRepo": "https://github.com/Fabithelast25/ti3062-18",
+    "fechaEntrega": "2026-12-10"
+  },
+  "hitos": [
+    {
+      "id": "H1",
+      "nombre": "Planificación y diseño",
+      "fecha": "2026-12-03",
+      "descripcion": "Temática, problemática y repositorio del proyecto."
+    },
+    {
+      "id": "H2",
+      "nombre": "Red y cómputo en AWS",
+      "fecha": "2026-12-05",
+      "descripcion": "VPC-18, subredes, Internet Gateway, rutas, Security Groups e instancias web-18 y bd-18, con la base de datos sin salida a Internet."
+    },
+    {
+      "id": "H3",
+      "nombre": "Endurecimiento de los sistemas operativos",
+      "fecha": "2026-12-08",
+      "descripcion": "Identidades, SSH con llaves y MFA, sudoers, LUKS, auditd y firewall de host en ambas instancias."
+    },
+    {
+      "id": "H4",
+      "nombre": "Aplicación del caso y continuidad",
+      "fecha": "2026-12-08",
+      "descripcion": "Base de datos, aplicación web, respaldo diario cifrado, restauración probada y snapshots."
+    },
+    {
+      "id": "H5",
+      "nombre": "Validación",
+      "fecha": "2026-12-08",
+      "descripcion": "Pruebas P1 a P8 ejecutadas y documentadas."
+    },
+    {
+      "id": "H6",
+      "nombre": "Sistema de gestión y entrega",
+      "fecha": "2026-12-10",
+      "descripcion": "Sistema web de gestión, evidencias, publicación y documento técnico generado por el sistema."
+    }
+  ],
+  "tareas": [
+    {
+      "id": "T-01",
+      "hito": "H1",
+      "nombre": "Elegir la temática (CoopAndes, solicitudes de crédito) y definir la problemática",
+      "responsable": "Fabián Robles",
+      "rol": "Desarrollo",
+      "inicio": "2026-12-02",
+      "fin": "2026-12-02",
+      "dependencia": "",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-02",
+      "hito": "H1",
+      "nombre": "Crear el repositorio ti3062-18 y realizar el primer commit",
+      "responsable": "Fabián Robles",
+      "rol": "Desarrollo",
+      "inicio": "2026-12-02",
+      "fin": "2026-12-02",
+      "dependencia": "T-01",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-03",
+      "hito": "H2",
+      "nombre": "Crear VPC-18 (10.18.0.0/16) y las subredes pública y privada",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-03",
+      "fin": "2026-12-03",
+      "dependencia": "T-01",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-04",
+      "hito": "H2",
+      "nombre": "Crear IGW-18 y las tablas de rutas rt-publica-18 y rt-privada-18",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-03",
+      "fin": "2026-12-03",
+      "dependencia": "T-03",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-05",
+      "hito": "H2",
+      "nombre": "Crear los Security Groups sg-web-18 y sg-bd-18",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-03",
+      "fin": "2026-12-04",
+      "dependencia": "T-03",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-06",
+      "hito": "H2",
+      "nombre": "Lanzar las instancias web-18 y bd-18 con el par de llaves key-ti3062-18",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-04",
+      "fin": "2026-12-04",
+      "dependencia": "T-05",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-07",
+      "hito": "H2",
+      "nombre": "Configurar hostnames, IP elástica y acceso a bd-18 mediante web-18 como bastión (ProxyJump)",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-04",
+      "fin": "2026-12-05",
+      "dependencia": "T-06",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-08",
+      "hito": "H2",
+      "nombre": "Habilitar NAT temporal e instalar los paquetes necesarios en bd-18",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-05",
+      "fin": "2026-12-05",
+      "dependencia": "T-07",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-09",
+      "hito": "H2",
+      "nombre": "Eliminar el NAT y su ruta: estado final de bd-18 sin salida a Internet",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-05",
+      "fin": "2026-12-05",
+      "dependencia": "T-08",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-10",
+      "hito": "H3",
+      "nombre": "Crear los grupos administracion18, desarrollo18 y auditoria18, los usuarios y los directorios por área",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-05",
+      "fin": "2026-12-06",
+      "dependencia": "T-09",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-11",
+      "hito": "H3",
+      "nombre": "Generar llaves SSH ED25519 por usuario",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-06",
+      "fin": "2026-12-06",
+      "dependencia": "T-10",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-12",
+      "hito": "H3",
+      "nombre": "Definir reglas en /etc/sudoers.d con comandos específicos por grupo",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-06",
+      "fin": "2026-12-06",
+      "dependencia": "T-11",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-13",
+      "hito": "H3",
+      "nombre": "Endurecer sshd (sin root ni contraseña, MaxAuthTries, sesiones y AllowGroups)",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-06",
+      "fin": "2026-12-07",
+      "dependencia": "T-12",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-14",
+      "hito": "H3",
+      "nombre": "Activar MFA TOTP obligatorio para el grupo de administración",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-07",
+      "fin": "2026-12-07",
+      "dependencia": "T-13",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-15",
+      "hito": "H3",
+      "nombre": "Deshabilitar la cuenta predeterminada ubuntu en ambas instancias",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-07",
+      "fin": "2026-12-07",
+      "dependencia": "T-14",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-16",
+      "hito": "H3",
+      "nombre": "Verificar el acceso SSH: pruebas P5 y P6",
+      "responsable": "Fabián Robles",
+      "rol": "Auditoría",
+      "inicio": "2026-12-07",
+      "fin": "2026-12-07",
+      "dependencia": "T-15",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-17",
+      "hito": "H3",
+      "nombre": "Crear el volumen cifrado LUKS montado en /respaldos y probar la lectura con el volumen cerrado (P8)",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-07",
+      "fin": "2026-12-08",
+      "dependencia": "T-16",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-18",
+      "hito": "H3",
+      "nombre": "Configurar auditd con reglas y verificar el registro de comandos no autorizados (P7)",
+      "responsable": "Fabián Robles",
+      "rol": "Auditoría",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-17",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-19",
+      "hito": "H3",
+      "nombre": "Configurar el firewall de host UFW en web-18 y bd-18, coherente con los Security Groups",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-18",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-20",
+      "hito": "H4",
+      "nombre": "Respaldo diario automatizado en el volumen cifrado, restauración probada y snapshots de ambos volúmenes",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-22",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-21",
+      "hito": "H5",
+      "nombre": "Ejecutar las pruebas P1 a P4 (aplicación, escaneo, acceso a la base y salida a Internet)",
+      "responsable": "Fabián Robles",
+      "rol": "Auditoría",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-23",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-22",
+      "hito": "H4",
+      "nombre": "Instalar MariaDB en bd-18, crear la base ti3062_18 y el usuario exclusivo de la aplicación",
+      "responsable": "Fabián Robles",
+      "rol": "Administración",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-19",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-23",
+      "hito": "H4",
+      "nombre": "Desarrollar y desplegar la aplicación web del caso en web-18 (formulario, listado y panel)",
+      "responsable": "Fabián Robles",
+      "rol": "Desarrollo",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-08",
+      "dependencia": "T-22",
+      "estado": "Completada"
+    },
+    {
+      "id": "T-24",
+      "hito": "H6",
+      "nombre": "Desarrollar el sistema web de gestión (módulos, persistencia, JSON y generación del PDF)",
+      "responsable": "Fabián Robles",
+      "rol": "Desarrollo",
+      "inicio": "2026-12-08",
+      "fin": "2026-12-09",
+      "dependencia": "T-21",
+      "estado": "En curso"
+    },
+    {
+      "id": "T-25",
+      "hito": "H6",
+      "nombre": "Cargar la bitácora y las evidencias en el sistema con título, descripción, tarea y control",
+      "responsable": "Fabián Robles",
+      "rol": "Auditoría",
+      "inicio": "2026-12-09",
+      "fin": "2026-12-09",
+      "dependencia": "T-24",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T-26",
+      "hito": "H6",
+      "nombre": "Publicar el repositorio público y el sistema en Cloudflare Pages (ti3062-18.pages.dev)",
+      "responsable": "Fabián Robles",
+      "rol": "Desarrollo",
+      "inicio": "2026-12-09",
+      "fin": "2026-12-09",
+      "dependencia": "T-24",
+      "estado": "Pendiente"
+    },
+    {
+      "id": "T-27",
+      "hito": "H6",
+      "nombre": "Generar el PDF final desde el sistema y ensayar la defensa",
+      "responsable": "Fabián Robles",
+      "rol": "Auditoría",
+      "inicio": "2026-12-10",
+      "fin": "2026-12-10",
+      "dependencia": "T-25",
+      "estado": "Pendiente"
+    }
+  ]
+}
