@@ -348,5 +348,1079 @@
       "dependencia": "T-25",
       "estado": "Pendiente"
     }
+  ],
+  "problematica": {
+    "contexto": "CoopAndes es una cooperativa de ahorro y crédito que recibe solicitudes de crédito de sus socios. Hoy el registro depende de procesos manuales y planillas, con riesgo de pérdida, duplicidad y exposición de datos personales (RUT, nombre, correo y montos). La cooperativa necesita una aplicación web que registre y consulte solicitudes de forma segura, con la base de datos aislada de Internet, acceso administrativo controlado, registro de las acciones privilegiadas y capacidad de recuperación ante fallas. El proyecto implementa esa solución en AWS y la evalúa con controles NIST SP 800-53 Rev. 5.",
+    "actores": [
+      {
+        "nombre": "Socio solicitante",
+        "rol": "Persona que solicita un crédito y entrega sus datos personales.",
+        "interes": "Que sus datos estén protegidos y su solicitud quede registrada una sola vez."
+      },
+      {
+        "nombre": "Ejecutivo de atención",
+        "rol": "Registra y consulta solicitudes en nombre de la cooperativa.",
+        "interes": "Disponer de una vista rápida y confiable del estado de las solicitudes."
+      },
+      {
+        "nombre": "Administrador de sistemas",
+        "rol": "Opera y endurece las instancias, la red y el respaldo.",
+        "interes": "Acceso remoto controlado, configuraciones auditables y recuperación posible."
+      },
+      {
+        "nombre": "Desarrollador",
+        "rol": "Mantiene la aplicación web y su conexión a la base de datos.",
+        "interes": "Usuario de base de datos con privilegios mínimos y credenciales fuera del código."
+      },
+      {
+        "nombre": "Auditor de seguridad",
+        "rol": "Revisa registros, pruebas y evidencias de los controles.",
+        "interes": "Trazabilidad de accesos y de comandos privilegiados."
+      },
+      {
+        "nombre": "Proveedor cloud (AWS)",
+        "rol": "Entrega la infraestructura de red, cómputo y almacenamiento.",
+        "interes": "Modelo de responsabilidad compartida: AWS protege la infraestructura, el cliente protege lo que despliega."
+      }
+    ],
+    "procesos": [
+      {
+        "nombre": "Recepción de solicitudes de crédito",
+        "descripcion": "Captura de RUT, nombre, correo, tipo de crédito, monto y plazo.",
+        "impacto": "Un registro duplicado o incorrecto genera errores de evaluación y reclamos."
+      },
+      {
+        "nombre": "Consulta y seguimiento de solicitudes",
+        "descripcion": "Listado con filtros por nombre, estado y tipo de crédito.",
+        "impacto": "Una consulta lenta o con datos expuestos afecta la atención y la privacidad."
+      },
+      {
+        "nombre": "Resguardo de datos personales",
+        "descripcion": "Almacenamiento de datos de socios en la base de datos.",
+        "impacto": "Una filtración compromete la confidencialidad de los socios y la reputación de la cooperativa."
+      },
+      {
+        "nombre": "Continuidad del servicio y respaldo",
+        "descripcion": "Disponibilidad de la aplicación y recuperación de los datos.",
+        "impacto": "Sin respaldo probado, una falla implica pérdida de solicitudes."
+      }
+    ],
+    "necesidades": [
+      {
+        "nombre": "Proteger los datos personales de los socios",
+        "descripcion": "Base de datos aislada, mínimo privilegio, enmascaramiento del RUT y cifrado de los respaldos."
+      },
+      {
+        "nombre": "Controlar el acceso administrativo",
+        "descripcion": "Acceso remoto solo con llave y segundo factor, con separación de funciones por rol."
+      },
+      {
+        "nombre": "Mantener trazabilidad",
+        "descripcion": "Registro de accesos SSH y de comandos privilegiados para auditoría."
+      },
+      {
+        "nombre": "Poder recuperarse de una falla",
+        "descripcion": "Respaldo diario con restauración probada y snapshots de los volúmenes."
+      },
+      {
+        "nombre": "Validar toda entrada de usuario",
+        "descripcion": "Evitar inyección SQL, XSS y falsificación de solicitudes en la aplicación expuesta."
+      }
+    ],
+    "caracteristicas": [
+      {
+        "nombre": "Datos personales de socios",
+        "descripcion": "La aplicación maneja RUT, nombre, correo y montos de crédito.",
+        "diseno": "Base de datos en subred privada sin IP pública, usuario con SELECT e INSERT, RUT enmascarado en pantalla y respaldos en volumen LUKS."
+      },
+      {
+        "nombre": "Administración remota desde Internet",
+        "descripcion": "Las instancias se administran por SSH desde una IP variable.",
+        "diseno": "web-18 como bastión, llaves ED25519 por usuario, TOTP para administración, AllowGroups y Security Group restringido."
+      },
+      {
+        "nombre": "Aplicación expuesta públicamente",
+        "descripcion": "La aplicación recibe tráfico HTTP desde cualquier origen.",
+        "diseno": "Consultas preparadas, token CSRF, validación en servidor, errores genéricos y cabeceras de seguridad en Apache."
+      },
+      {
+        "nombre": "Separación de funciones",
+        "descripcion": "Administración, desarrollo y auditoría requieren permisos distintos.",
+        "diseno": "Tres grupos funcionales con un usuario por grupo y reglas sudoers con comandos específicos, sin ALL para no administradores."
+      },
+      {
+        "nombre": "Recuperación ante fallas",
+        "descripcion": "Una instancia o un volumen pueden fallar o detenerse.",
+        "diseno": "Respaldo diario por cron, restauración probada, snapshots de ambos volúmenes y servidor de base de datos reproducible."
+      }
+    ],
+    "dependencias": [
+      {
+        "nombre": "AWS Learner Lab",
+        "descripcion": "Entorno con presupuesto limitado y sesiones que detienen las instancias cada cierto tiempo.",
+        "impacto": "Tras cada reinicio hay que reabrir a mano el volumen LUKS; la IP elástica se conserva."
+      },
+      {
+        "nombre": "Ubuntu Server 24.04 y paquetes apt",
+        "descripcion": "MariaDB, PHP 8.3, Apache, auditd, UFW, cryptsetup y libpam-google-authenticator.",
+        "impacto": "Bd-18 necesitó una salida temporal a Internet (NAT) solo para instalar paquetes."
+      },
+      {
+        "nombre": "Aplicación TOTP en el celular del administrador",
+        "descripcion": "Segundo factor de autenticación para el grupo de administración.",
+        "impacto": "Sin el dispositivo no hay acceso administrativo; se guardan códigos de emergencia fuera del servidor."
+      },
+      {
+        "nombre": "GitHub y Cloudflare Pages",
+        "descripcion": "Publicación del repositorio y del sistema de gestión.",
+        "impacto": "El sistema debe funcionar como sitio estático, sin servidor propio."
+      }
+    ],
+    "limitaciones": [
+      {
+        "nombre": "Solo HTTP en la aplicación",
+        "descripcion": "No hay dominio ni certificado para habilitar HTTPS.",
+        "impacto": "El tráfico entre navegador y web-18 no está cifrado; se documenta como riesgo residual."
+      },
+      {
+        "nombre": "Alcance funcional acotado",
+        "descripcion": "La aplicación registra y lista solicitudes; no autentica usuarios ni aprueba créditos.",
+        "impacto": "Cualquiera con la URL puede registrar y consultar; se documenta como riesgo residual."
+      },
+      {
+        "nombre": "Discos EBS sin cifrado nativo",
+        "descripcion": "El Learner Lab no permite cifrar el volumen de arranque.",
+        "impacto": "El cifrado en reposo se aplica solo al volumen LUKS de respaldos."
+      },
+      {
+        "nombre": "Una sola zona de disponibilidad",
+        "descripcion": "Las dos instancias residen en us-east-1a.",
+        "impacto": "Una falla de la zona dejaría el servicio sin operación hasta restaurar desde snapshot."
+      },
+      {
+        "nombre": "IP de administración variable",
+        "descripcion": "La IP del administrador cambia entre sesiones.",
+        "impacto": "El Security Group del puerto 22 debe actualizarse a mano antes de administrar."
+      }
+    ]
+  },
+  "requerimientos": [
+    {
+      "id": "RF-01",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Registrar solicitudes de crédito de socios mediante un formulario con validación en el servidor.",
+      "control": [
+        "SI-10"
+      ]
+    },
+    {
+      "id": "RF-02",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Listar las solicitudes desde la base de datos con filtros por nombre, estado y tipo de crédito.",
+      "control": [
+        "AC-3"
+      ]
+    },
+    {
+      "id": "RF-03",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Mostrar un panel con indicadores calculados desde la base de datos.",
+      "control": [
+        "SC-7"
+      ]
+    },
+    {
+      "id": "RF-04",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Evitar registros duplicados de socios por RUT sin revelar datos de otro socio.",
+      "control": [
+        "SI-10",
+        "AC-3"
+      ]
+    },
+    {
+      "id": "RF-05",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Mostrar el RUT enmascarado en los listados y confirmar cada registro al usuario.",
+      "control": [
+        "AC-3",
+        "SI-11"
+      ]
+    },
+    {
+      "id": "RF-06",
+      "tipo": "Funcional",
+      "categoria": "Funcional",
+      "descripcion": "Generar un respaldo diario de la base de datos y permitir su restauración.",
+      "control": [
+        "CP-9",
+        "CP-4"
+      ]
+    },
+    {
+      "id": "RNF-01",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "El acceso administrativo debe usar llave SSH ED25519 por usuario y TOTP obligatorio para administración, sin contraseña ni acceso de root.",
+      "control": [
+        "AC-17",
+        "IA-2",
+        "IA-2(1)",
+        "IA-5",
+        "AC-7"
+      ]
+    },
+    {
+      "id": "RNF-02",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "La base de datos no debe tener IP pública ni salida a Internet y solo debe aceptar conexiones de web-18.",
+      "control": [
+        "SC-7",
+        "AC-4",
+        "CM-7"
+      ]
+    },
+    {
+      "id": "RNF-03",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "La aplicación debe conectarse con un usuario exclusivo, con privilegios mínimos sobre ti3062_18 y restringido por origen.",
+      "control": [
+        "AC-6",
+        "AC-3",
+        "AC-5"
+      ]
+    },
+    {
+      "id": "RNF-04",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "Los respaldos deben almacenarse en un volumen cifrado en reposo.",
+      "control": [
+        "SC-28",
+        "SC-13",
+        "SC-12"
+      ]
+    },
+    {
+      "id": "RNF-05",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "Las acciones privilegiadas y los accesos deben quedar registrados para auditoría.",
+      "control": [
+        "AU-2",
+        "AU-3",
+        "AU-12",
+        "AU-6"
+      ]
+    },
+    {
+      "id": "RNF-06",
+      "tipo": "No funcional",
+      "categoria": "Seguridad",
+      "descripcion": "Las credenciales deben estar fuera del código publicado y los servicios deben exponer la mínima información.",
+      "control": [
+        "CM-6",
+        "CM-2",
+        "SI-11",
+        "AC-2"
+      ]
+    },
+    {
+      "id": "RNF-07",
+      "tipo": "No funcional",
+      "categoria": "Disponibilidad",
+      "descripcion": "Debe existir respaldo diario con restauración probada y snapshots de los volúmenes de ambas instancias.",
+      "control": [
+        "CP-9",
+        "CP-4",
+        "CP-10"
+      ]
+    },
+    {
+      "id": "RNF-08",
+      "tipo": "No funcional",
+      "categoria": "Disponibilidad",
+      "descripcion": "Las sesiones inactivas deben cerrarse y la configuración de las instancias debe estar inventariada para poder reconstruirlas.",
+      "control": [
+        "AC-12",
+        "CM-8",
+        "SI-2"
+      ]
+    },
+    {
+      "id": "RNF-09",
+      "tipo": "No funcional",
+      "categoria": "Rendimiento",
+      "descripcion": "El listado de solicitudes debe responder en menos de 2 segundos limitando la consulta a 100 registros.",
+      "control": [
+        "SC-6"
+      ]
+    },
+    {
+      "id": "RNF-10",
+      "tipo": "No funcional",
+      "categoria": "Rendimiento",
+      "descripcion": "Las instancias deben dimensionarse para la carga de una cooperativa pequeña (1 vCPU y 1 GiB de memoria por instancia).",
+      "control": [
+        "SC-6"
+      ]
+    }
+  ],
+  "alternativas": [
+    {
+      "proveedor": "AWS",
+      "servicio": "Amazon EC2 (web y base de datos en Ubuntu 24.04) con Amazon VPC, Security Groups y volúmenes EBS.",
+      "seguridad": "VPC aislada con subredes pública y privada, Security Groups con estado, referencia entre grupos (sg-web-18 como origen de la base), snapshots EBS e IAM. El cifrado EBS existe pero no se puede usar en el Learner Lab.",
+      "disponibilidad": "SLA publicado: 99,5 % por instancia individual y 99,99 % con instancias en varias zonas. El proyecto usa una sola zona (us-east-1a) con respaldo y snapshots.",
+      "costo": 18.83,
+      "supuestos": "2 instancias de 1 vCPU y 1 GiB (t3.micro), Linux, 730 horas al mes, 1 IPv4 pública, región us-east-1. USD 0,0104 por hora de instancia (USD 7,59 al mes cada una) y USD 0,005 por hora de IPv4 pública (USD 3,65 al mes). No incluye almacenamiento ni transferencia, de magnitud similar entre proveedores.",
+      "fuente": "Calculadora oficial de precios de AWS: https://calculator.aws/",
+      "beneficios": "Es el proveedor de la asignatura; la VPC y los Security Groups cumplen directamente el aislamiento exigido; el Learner Lab permite evidenciar la solución sin costo propio; snapshots y VPC integrados.",
+      "limitaciones": "En el Learner Lab no se puede cifrar el volumen de arranque y las sesiones se detienen cada cierto tiempo; el costo de la IPv4 pública se cobra aparte.",
+      "riesgos": "Configuración incorrecta de Security Groups o rutas puede exponer la base de datos; dependencia de la cuenta educativa y de su presupuesto."
+    },
+    {
+      "proveedor": "Microsoft Azure",
+      "servicio": "Azure Virtual Machines (B1s, Ubuntu 24.04) con Virtual Network, Network Security Groups y discos administrados.",
+      "seguridad": "Virtual Network con subredes, Network Security Groups con etiquetas de servicio, cifrado de discos en el servidor por defecto y Microsoft Defender for Cloud como opción.",
+      "disponibilidad": "SLA publicado: 99,9 % para una VM con discos premium y 99,99 % con zonas de disponibilidad. Respaldo mediante Azure Backup (costo adicional).",
+      "costo": 18.83,
+      "supuestos": "2 máquinas virtuales B1s (1 vCPU y 1 GiB), Linux, 730 horas al mes, 1 IPv4 pública estándar, región East US. USD 0,0104 por hora de VM (USD 7,59 al mes cada una) y USD 0,005 por hora de IPv4 pública (USD 3,65 al mes). No incluye almacenamiento ni transferencia.",
+      "fuente": "Calculadora oficial de precios de Azure: https://azure.microsoft.com/pricing/calculator/",
+      "beneficios": "Cifrado de discos por defecto, buena integración con identidades corporativas y herramientas de seguridad nativas.",
+      "limitaciones": "No hay entorno de laboratorio institucional para evidenciar la solución; el modelo de red usa grupos de seguridad por subred o interfaz, distinto al exigido en la pauta.",
+      "riesgos": "Costo no controlado fuera de un entorno educativo; curva de aprendizaje y migración de la configuración AWS ya endurecida."
+    },
+    {
+      "proveedor": "Google Cloud",
+      "servicio": "Compute Engine (e2-micro, Ubuntu 24.04) con VPC, reglas de firewall y discos persistentes.",
+      "seguridad": "VPC global con reglas de firewall por etiquetas y cuentas de servicio, cifrado de discos persistentes por defecto y registros de auditoría integrados.",
+      "disponibilidad": "SLA publicado: 99,5 % para una instancia individual y 99,99 % con instancias en varias zonas. Respaldo mediante instantáneas programadas.",
+      "costo": 15.87,
+      "supuestos": "2 instancias e2-micro (CPU compartida y 1 GiB), Linux, 730 horas al mes, 1 IPv4 externa, región us-central1. USD 6,11 al mes por instancia y USD 0,005 por hora de IPv4 externa (USD 3,65 al mes). No incluye almacenamiento ni transferencia.",
+      "fuente": "Calculadora oficial de precios de Google Cloud: https://cloud.google.com/products/calculator",
+      "beneficios": "Es la opción de menor costo mensual estimado y cifra los discos por defecto.",
+      "limitaciones": "CPU compartida con menor rendimiento sostenido; sin entorno institucional de laboratorio; las reglas de firewall no se referencian por grupo de seguridad sino por etiqueta o cuenta de servicio.",
+      "riesgos": "Rendimiento variable en e2-micro para la carga de la base de datos; necesidad de rehacer toda la configuración y las evidencias."
+    }
+  ],
+  "seleccion": {
+    "proveedor": "AWS",
+    "justificacion": "AWS cumple los RF/RNF con el menor esfuerzo de integración: la VPC con subred privada sin ruta a Internet y la referencia entre Security Groups satisfacen RNF-02 y RNF-03; los snapshots EBS y el respaldo en volumen LUKS cubren RNF-04 y RNF-07; y el acceso por bastión con llaves y TOTP cubre RNF-01. Las tres alternativas tienen un costo mensual similar (USD 15,87 a 18,83), por lo que el costo no es el factor decisivo. La diferencia la hace que AWS es el proveedor de la asignatura, con un entorno institucional (Learner Lab) que permite evidenciar y defender la solución, y con los mismos controles equivalentes en los otros proveedores.",
+    "zona": "us-east-1a",
+    "justificacionZona": "Ambas instancias y sus volúmenes están en la misma zona de disponibilidad para evitar latencia y costo de tráfico entre zonas y para simplificar los Security Groups. Se acepta como limitación la falta de redundancia entre zonas, que se mitiga con el respaldo diario cifrado, la restauración probada y los snapshots de ambos volúmenes (RNF-07)."
+  },
+  "controles": [
+    {
+      "codigo": "AC-2",
+      "nombre": "Gestión de cuentas",
+      "riesgo": "Cuentas genéricas o sin dueño que amplían la superficie de ataque.",
+      "aplicacion": "Tres usuarios por instancia (admin18, dev18, audit18) con sufijo de lista; cuenta ubuntu bloqueada, caducada y fuera de grupos.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-3",
+      "nombre": "Aplicación del acceso",
+      "riesgo": "Acceso a datos desde orígenes o cuentas no autorizadas.",
+      "aplicacion": "Cuenta app_coopandes18 restringida por origen a web-18 en MariaDB; permisos de directorios por área.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RF-02",
+        "RF-04",
+        "RF-05",
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-4",
+      "nombre": "Control del flujo de información",
+      "riesgo": "Salida de datos o tráfico no permitido desde la base de datos.",
+      "aplicacion": "Subred privada sin ruta a Internet y puerto 3306 solo desde sg-web-18.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-5",
+      "nombre": "Separación de funciones",
+      "riesgo": "Un solo usuario con poder total sobre la operación.",
+      "aplicacion": "Grupos administracion18, desarrollo18 y auditoria18 con funciones distintas.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-6",
+      "nombre": "Mínimo privilegio",
+      "riesgo": "Abuso o error con privilegios excesivos.",
+      "aplicacion": "Reglas en sudoers.d con Cmnd_Alias sin ALL para no administradores; usuario de BD solo con SELECT e INSERT.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-7",
+      "nombre": "Intentos fallidos de inicio de sesión",
+      "riesgo": "Fuerza bruta contra SSH.",
+      "aplicacion": "MaxAuthTries 3 y LoginGraceTime 30 en sshd.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-12",
+      "nombre": "Terminación de sesión",
+      "riesgo": "Sesiones abiertas sin uso que pueden ser secuestradas.",
+      "aplicacion": "ClientAliveInterval 300 con CountMax 2 y TMOUT de 600 segundos.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-08"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-17",
+      "nombre": "Acceso remoto",
+      "riesgo": "Acceso remoto sin control ni cifrado.",
+      "aplicacion": "SSH solo por llave con AllowGroups y bastión web-18 hacia bd-18.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AU-2",
+      "nombre": "Eventos auditables",
+      "riesgo": "Acciones privilegiadas sin registro.",
+      "aplicacion": "Reglas auditd con claves passwd_18, sudoers_18, sudo_uso18 y sshd_18.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AU-3",
+      "nombre": "Contenido de los registros",
+      "riesgo": "Registros sin quién, qué y cuándo.",
+      "aplicacion": "Eventos de auditd con usuario, comando, resultado y hora.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AU-6",
+      "nombre": "Revisión y análisis de registros",
+      "riesgo": "Incidentes que nadie revisa.",
+      "aplicacion": "Consulta con ausearch y journalctl durante las pruebas; sin centralización.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "AU-12",
+      "nombre": "Generación de registros",
+      "riesgo": "Eventos de seguridad que no se generan.",
+      "aplicacion": "auditd activo en ambas instancias y journald para SSH.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-2",
+      "nombre": "Configuración base",
+      "riesgo": "Configuraciones no reproducibles.",
+      "aplicacion": "Archivos de configuración propios (drop-in sshd 10-hardening-18.conf, reglas auditd, security.conf de Apache).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-6",
+      "nombre": "Valores de configuración",
+      "riesgo": "Valores por defecto inseguros.",
+      "aplicacion": "ServerTokens Prod, cabeceras de seguridad, -Indexes y credenciales de la aplicación en /etc/coopandes18 con permisos 640.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-7",
+      "nombre": "Funcionalidad mínima",
+      "riesgo": "Servicios y puertos innecesarios.",
+      "aplicacion": "UFW con puertos mínimos, MariaDB solo en IP privada con local_infile desactivado.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-8",
+      "nombre": "Inventario de componentes",
+      "riesgo": "Recursos desconocidos o sin dueño.",
+      "aplicacion": "Recursos con nombre y número de lista (VPC-18, web-18, bd-18, sg-web-18, sg-bd-18).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-08"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CP-4",
+      "nombre": "Pruebas del plan de contingencia",
+      "riesgo": "Respaldos que no se pueden restaurar.",
+      "aplicacion": "Restauración del respaldo en una base temporal con comparación de conteos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RF-06",
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CP-9",
+      "nombre": "Respaldo del sistema",
+      "riesgo": "Pérdida de datos.",
+      "aplicacion": "Respaldo diario por cron en volumen LUKS con checksum y retención de 7 días.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RF-06",
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CP-10",
+      "nombre": "Recuperación y reconstitución",
+      "riesgo": "Imposibilidad de reconstruir un servidor.",
+      "aplicacion": "Snapshots de los volúmenes de web-18 y bd-18.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "IA-2",
+      "nombre": "Identificación y autenticación",
+      "riesgo": "Suplantación de usuarios.",
+      "aplicacion": "Cada usuario con llave SSH propia; sin contraseñas.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "IA-2(1)",
+      "nombre": "Autenticación multifactor para cuentas privilegiadas",
+      "riesgo": "Robo de una llave que da acceso total.",
+      "aplicacion": "TOTP obligatorio para administracion18 mediante PAM y AuthenticationMethods.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "IA-5",
+      "nombre": "Gestión de autenticadores",
+      "riesgo": "Autenticadores débiles o expuestos.",
+      "aplicacion": "Llaves ED25519, TOTP con códigos de emergencia fuera del servidor y contraseña de BD fuera del código.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-6",
+      "nombre": "Disponibilidad de recursos",
+      "riesgo": "Agotamiento de recursos.",
+      "aplicacion": "Consulta limitada a 100 registros e instancias dimensionadas para la carga.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RNF-09",
+        "RNF-10"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-7",
+      "nombre": "Protección de límites",
+      "riesgo": "Exposición de componentes internos.",
+      "aplicacion": "VPC-18, subred pública y privada, Security Groups, UFW y bastión.",
+      "capa": "Red",
+      "requerimiento": [
+        "RF-03",
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-8",
+      "nombre": "Confidencialidad en tránsito",
+      "riesgo": "Intercepción de tráfico.",
+      "aplicacion": "SSH cifrado entre administradores e instancias; la aplicación aún usa HTTP.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SC-12",
+      "nombre": "Gestión de claves criptográficas",
+      "riesgo": "Claves expuestas o perdidas.",
+      "aplicacion": "Llaves privadas solo en el equipo del usuario; passphrase de LUKS fuera del servidor.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-04"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-13",
+      "nombre": "Protección criptográfica",
+      "riesgo": "Algoritmos débiles.",
+      "aplicacion": "ED25519 en SSH y LUKS2 con cifrado AES para los respaldos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-04"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-28",
+      "nombre": "Protección de la información en reposo",
+      "riesgo": "Lectura de respaldos si se copia o roba el disco.",
+      "aplicacion": "Volumen LUKS2 montado en /respaldos; los datos son ilegibles con el volumen cerrado.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-04"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SI-2",
+      "nombre": "Remediación de fallas",
+      "riesgo": "Vulnerabilidades conocidas sin corregir.",
+      "aplicacion": "Paquetes instalados desde los repositorios oficiales de Ubuntu; actualizaciones aplicadas manualmente.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-08"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SI-10",
+      "nombre": "Validación de entradas",
+      "riesgo": "Inyección SQL, XSS y datos inválidos.",
+      "aplicacion": "Validación en servidor, consultas preparadas PDO, escape de salida y token CSRF.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RF-01",
+        "RF-04"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SI-11",
+      "nombre": "Manejo de errores",
+      "riesgo": "Errores que revelan información interna.",
+      "aplicacion": "Mensajes de error genéricos al usuario y detalle solo en el registro del servidor.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RF-05",
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-2(7)",
+      "nombre": "Esquemas de cuentas basados en roles",
+      "riesgo": "Permisos asignados persona por persona, sin criterio común.",
+      "aplicacion": "Tres grupos funcionales (administración, desarrollo y auditoría) a los que se asigna cada usuario.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-3(7)",
+      "nombre": "Control de acceso basado en roles",
+      "riesgo": "Acceso por identidad individual, difícil de gobernar y revisar.",
+      "aplicacion": "Permisos de directorios /srv/*18, AllowGroups en sshd y sudoers.d definidos por grupo.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-6(1)",
+      "nombre": "Autorizar el acceso a funciones de seguridad",
+      "riesgo": "Cualquier usuario modifica configuraciones de seguridad.",
+      "aplicacion": "Solo administracion18 puede editar sshd, UFW, auditd y sudoers mediante sudo.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-6(5)",
+      "nombre": "Cuentas privilegiadas",
+      "riesgo": "Proliferación de cuentas con privilegios totales.",
+      "aplicacion": "Privilegios completos solo para admin18; la cuenta ubuntu fue retirada de los grupos sudo, adm y lxd.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-6(9)",
+      "nombre": "Registro del uso de funciones privilegiadas",
+      "riesgo": "Uso de privilegios sin rastro para auditar.",
+      "aplicacion": "auditd (clave sudo_uso18) y el journal registran cada uso de sudo.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-6(10)",
+      "nombre": "Impedir que usuarios no privilegiados ejecuten funciones privilegiadas",
+      "riesgo": "Escalamiento de privilegios de usuarios de desarrollo o auditoría.",
+      "aplicacion": "Reglas sudoers.d con Cmnd_Alias sin ALL; un comando no autorizado es denegado y registrado (prueba P7).",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "IA-4",
+      "nombre": "Gestión de identificadores",
+      "riesgo": "Identificadores ambiguos, compartidos o reutilizados.",
+      "aplicacion": "Nombres únicos con el sufijo de la lista (admin18, dev18, audit18) y un usuario por grupo funcional.",
+      "capa": "Identidad",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-7(3)",
+      "nombre": "Puntos de acceso",
+      "riesgo": "Múltiples entradas difíciles de vigilar.",
+      "aplicacion": "Un único Internet Gateway y un único bastión (web-18) hacia la red privada.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-7(5)",
+      "nombre": "Denegar por defecto, permitir por excepción",
+      "riesgo": "Puertos abiertos por omisión.",
+      "aplicacion": "Security Groups y UFW deniegan todo lo entrante salvo las reglas explícitas.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-7(21)",
+      "nombre": "Aislamiento de componentes del sistema",
+      "riesgo": "Movimiento lateral hacia la base de datos.",
+      "aplicacion": "bd-18 en una subred privada separada, con su propio Security Group y sin ruta a Internet.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-10",
+      "nombre": "Desconexión de la red",
+      "riesgo": "Conexiones remotas inactivas que quedan abiertas.",
+      "aplicacion": "sshd cierra la conexión tras dos comprobaciones ClientAlive sin respuesta (ClientAliveInterval 300).",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-08"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-17(2)",
+      "nombre": "Protección de la confidencialidad e integridad del acceso remoto",
+      "riesgo": "Interceptación o alteración de la sesión remota.",
+      "aplicacion": "Sesiones SSH cifradas con llaves ED25519.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-01"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AC-17(1)",
+      "nombre": "Monitoreo y control del acceso remoto",
+      "riesgo": "Accesos remotos no detectados.",
+      "aplicacion": "Registros de sshd en el journal y regla sshd_18 de auditd; revisión manual.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SC-5",
+      "nombre": "Protección contra denegación de servicio",
+      "riesgo": "Saturación de la aplicación o del acceso remoto.",
+      "aplicacion": "Consulta limitada a 100 registros y MaxSessions 2 en SSH; sin WAF ni CDN.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-09"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "RA-5",
+      "nombre": "Monitoreo y escaneo de vulnerabilidades",
+      "riesgo": "Puertos o servicios expuestos sin saberlo.",
+      "aplicacion": "Escaneo de puertos con nmap desde el exterior (prueba P2); sin escáner de vulnerabilidades automatizado.",
+      "capa": "Red",
+      "requerimiento": [
+        "RNF-02"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SC-23",
+      "nombre": "Autenticidad de la sesión",
+      "riesgo": "Falsificación de solicitudes (CSRF) y secuestro de sesión.",
+      "aplicacion": "Token CSRF asociado a la sesión y validado en cada envío del formulario.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RF-01",
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SI-15",
+      "nombre": "Filtrado de la información de salida",
+      "riesgo": "XSS y exposición de datos en pantalla.",
+      "aplicacion": "Escape de toda salida con htmlspecialchars y RUT enmascarado en los listados.",
+      "capa": "Aplicación",
+      "requerimiento": [
+        "RF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-5",
+      "nombre": "Restricciones de acceso a los cambios",
+      "riesgo": "Cambios no autorizados en configuración o código.",
+      "aplicacion": "Solo administración modifica /etc y /var/www mediante sudo; desarrollo y auditoría tienen comandos limitados.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-03"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-11",
+      "nombre": "Restricciones de instalación de software",
+      "riesgo": "Software no autorizado en los servidores.",
+      "aplicacion": "La instalación de paquetes queda reservada al grupo de administración (sudoers).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AU-8",
+      "nombre": "Marcas de tiempo",
+      "riesgo": "Registros imposibles de correlacionar entre instancias.",
+      "aplicacion": "Registros con la hora del sistema sincronizada (UTC) en ambas instancias.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "AU-9",
+      "nombre": "Protección de la información de auditoría",
+      "riesgo": "Alteración o borrado de los registros.",
+      "aplicacion": "Registros de auditd y del journal propiedad de root con permisos restringidos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CA-2",
+      "nombre": "Evaluaciones de controles",
+      "riesgo": "Controles asumidos como efectivos sin verificarlos.",
+      "aplicacion": "Pruebas P1 a P8 con comando, resultado esperado, resultado obtenido y captura.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CM-3",
+      "nombre": "Control de cambios de configuración",
+      "riesgo": "Cambios sin trazabilidad.",
+      "aplicacion": "Bitácora de implementación con fecha, responsable y evidencia, y repositorio Git con commits progresivos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-08"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CP-2",
+      "nombre": "Plan de contingencia",
+      "riesgo": "Respuesta improvisada ante una falla.",
+      "aplicacion": "Procedimientos documentados de respaldo, restauración y reapertura del volumen LUKS; sin plan formal de contingencia.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-07"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "CP-6",
+      "nombre": "Sitio de almacenamiento alternativo",
+      "riesgo": "Pérdida de los respaldos si falla la instancia que los contiene.",
+      "aplicacion": "Pendiente: copia externa cifrada de los respaldos (mejora del riesgo R-05).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-07"
+      ],
+      "estado": "Pendiente"
+    },
+    {
+      "codigo": "CP-9(1)",
+      "nombre": "Pruebas de fiabilidad e integridad del respaldo",
+      "riesgo": "Respaldos corruptos o inservibles.",
+      "aplicacion": "Verificación con sha256sum -c y restauración en una base temporal con comparación de conteos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RF-06",
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "CP-9(8)",
+      "nombre": "Protección criptográfica de los respaldos",
+      "riesgo": "Lectura de respaldos copiados o robados.",
+      "aplicacion": "Respaldos almacenados en el volumen LUKS2 montado en /respaldos.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-04"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SC-28(1)",
+      "nombre": "Protección criptográfica de la información en reposo",
+      "riesgo": "Lectura offline del disco.",
+      "aplicacion": "LUKS2 en el contenedor de respaldos; los volúmenes EBS no están cifrados (riesgo R-06).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-04"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SI-4",
+      "nombre": "Monitoreo del sistema",
+      "riesgo": "Ataques o fallas que nadie detecta.",
+      "aplicacion": "auditd y journal locales en cada instancia; sin centralización ni alertas (riesgo R-08).",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-05"
+      ],
+      "estado": "Parcial"
+    },
+    {
+      "codigo": "SI-7",
+      "nombre": "Integridad del software y de la información",
+      "riesgo": "Paquetes o respaldos alterados.",
+      "aplicacion": "Paquetes apt firmados por los repositorios oficiales y suma SHA-256 por cada respaldo.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SI-12",
+      "nombre": "Gestión y retención de la información",
+      "riesgo": "Acumulación indefinida de datos.",
+      "aplicacion": "Retención de 7 días de respaldos aplicada por el propio script.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-07"
+      ],
+      "estado": "Implementado"
+    },
+    {
+      "codigo": "SI-3",
+      "nombre": "Protección contra código malicioso",
+      "riesgo": "Malware en los servidores.",
+      "aplicacion": "Pendiente: no hay antimalware instalado; se reduce con software mínimo y sin salida a Internet en bd-18.",
+      "capa": "Proveedor",
+      "requerimiento": [
+        "RNF-06"
+      ],
+      "estado": "Pendiente"
+    }
   ]
 }
