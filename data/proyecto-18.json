@@ -3308,7 +3308,7 @@
       "id": "B-69",
       "fecha": "2026-12-09",
       "tarea": "T-24",
-      "configuracion": "Con el commit ae71ab5 (Validación y cierre) capturé el módulo Validación en su versión inicial; sus pruebas, hallazgos y riesgos se cargan después con Importar JSON.",
+      "configuracion": "Con el commit ae71ab5 (Validación y cierre) capturé el módulo Validación con las pruebas P1 a P8, los hallazgos y los riesgos residuales.",
       "responsable": "Fabián Robles",
       "rol": "Desarrollo",
       "evidencias": [

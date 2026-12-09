@@ -191,7 +191,7 @@ const PDFGen = {
     h2('3.1 Tabla comparativa');
     tabla(['Criterio'].concat(d.alternativas.map(a => a.proveedor)),
       [['servicio', 'Servicio equivalente'], ['seguridad', 'Seguridad'], ['disponibilidad', 'Disponibilidad'], ['costo', 'Costo mensual estimado'], ['supuestos', 'Supuestos del cálculo'], ['fuente', 'Fuente'], ['beneficios', 'Beneficios'], ['limitaciones', 'Limitaciones'], ['riesgos', 'Riesgos']]
-        .map(([k, t]) => [t].concat(d.alternativas.map(a => k === 'costo' && a[k] !== '' && a[k] != null ? 'USD ' + Number(a[k]).toFixed(2) : a[k]))),
+        .map(([k, t]) => [t].concat(d.alternativas.map(a => k === 'costo' && a[k] !== '' && a[k] != null ? 'USD ' + Number(a[k]).toFixed(2).replace('.', ',') : a[k]))),
       [0.16].concat(d.alternativas.map(() => 0.84 / Math.max(1, d.alternativas.length))), { size: 7.5 });
     h2('3.2 Selección y justificación');
     parrafo('Proveedor seleccionado: ' + (d.seleccion.proveedor || '(sin definir)'));
