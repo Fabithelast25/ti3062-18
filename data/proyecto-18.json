@@ -1600,5 +1600,338 @@
     ]
   },
   "evidencias": [],
-  "bitacora": []
+  "bitacora": [],
+  "pruebas": [
+    {
+      "id": "P1",
+      "objetivo": "Comprobar que la aplicación es accesible desde Internet por HTTP, inserta y lista datos de la base.",
+      "comando": "Navegador a http://IP_PUBLICA/ ; registro de una solicitud por el formulario ; consulta de la lista ; SELECT en bd-18 ; envío de un monto fuera de rango.",
+      "esperado": "Aplicación operativa, inserta y lista datos.",
+      "obtenido": "La aplicación respondió, registró la solicitud con confirmación y la listó desde MariaDB; los registros aparecen en bd-18 y el monto inválido fue rechazado.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "SC-7",
+        "SI-10",
+        "AC-3"
+      ]
+    },
+    {
+      "id": "P2",
+      "objetivo": "Comprobar que desde el exterior la base de datos es inaccesible y no tiene IP pública.",
+      "comando": "nmap -Pn -p 22,80,443,3306 IP_PUBLICA_WEB ; nmap -Pn -p 22,3306 --max-retries 1 --host-timeout 20s 10.18.2.228",
+      "esperado": "Sin acceso a bd-18 y sin IP pública.",
+      "obtenido": "web-18 expone 22 y 80 abiertos, 443 cerrado y 3306 filtrado; bd-18 no responde en 22 ni 3306 y la instancia no tiene IPv4 pública.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "SC-7",
+        "CM-7",
+        "AC-4",
+        "RA-5",
+        "SC-7(5)",
+        "SC-7(21)"
+      ]
+    },
+    {
+      "id": "P3",
+      "objetivo": "Comprobar que el usuario de la aplicación solo puede conectarse desde web-18.",
+      "comando": "mariadb -h 10.18.2.228 -u app_coopandes18 -p ti3062_18 -e \"SELECT COUNT(*) FROM solicitudes_credito;\" (en web-18) ; el mismo comando con SELECT 1 (en bd-18).",
+      "esperado": "Conexión exitosa solo desde web-18.",
+      "obtenido": "Desde web-18 la conexión funciona y consulta la tabla; desde bd-18 es rechazada con el error 1130 (Host is not allowed to connect).",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "AC-3",
+        "AC-6",
+        "SC-7"
+      ]
+    },
+    {
+      "id": "P4",
+      "objetivo": "Comprobar que bd-18 no tiene salida a Internet.",
+      "comando": "ping -c 3 -W 2 8.8.8.8 ; curl -m 5 -sI https://example.com ; echo $?",
+      "esperado": "La salida falla.",
+      "obtenido": "El ping pierde el 100 % de los paquetes y curl agota el tiempo (código de salida 28).",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "SC-7",
+        "AC-4"
+      ]
+    },
+    {
+      "id": "P5",
+      "objetivo": "Comprobar que SSH rechaza la contraseña y el acceso como root.",
+      "comando": "ssh -o PubkeyAuthentication=no admin18@web-18 ; ssh root@web-18 ; journalctl -u ssh",
+      "esperado": "Rechazado.",
+      "obtenido": "Ambos intentos fueron rechazados (Permission denied, publickey) y quedaron registrados en el journal de SSH.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "AC-17",
+        "IA-2",
+        "AC-7"
+      ]
+    },
+    {
+      "id": "P6",
+      "objetivo": "Comprobar que el acceso administrativo exige el código TOTP.",
+      "comando": "ssh admin18@web-18 (sin ingresar el código de verificación)",
+      "esperado": "Rechazado.",
+      "obtenido": "Sin el código TOTP el servidor deniega el acceso; con el código correcto la sesión se establece.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "IA-2(1)",
+        "IA-5"
+      ]
+    },
+    {
+      "id": "P7",
+      "objetivo": "Comprobar que un comando no autorizado en sudoers es denegado y registrado en auditd.",
+      "comando": "sudo <comando no permitido> como usuario sin autorización ; sudo ausearch -k sudo_uso18",
+      "esperado": "Denegado y registrado en auditd.",
+      "obtenido": "sudo deniega el comando y auditd registra el intento con usuario, comando y resultado.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "AC-6",
+        "AU-2",
+        "AU-12",
+        "AC-6(9)",
+        "AC-6(10)"
+      ]
+    },
+    {
+      "id": "P8",
+      "objetivo": "Comprobar que con el volumen LUKS cerrado los datos son ilegibles.",
+      "comando": "sudo cryptsetup close respaldos_cifrado18 ; inspección del contenedor /cifrado/respaldos18.img",
+      "esperado": "Datos ilegibles.",
+      "obtenido": "El contenido del contenedor cerrado es ilegible (cabecera LUKS y datos cifrados); sin passphrase no se puede montar.",
+      "estado": "Aprobada",
+      "evidencias": [],
+      "control": [
+        "SC-28",
+        "SC-13",
+        "SC-28(1)",
+        "CP-9(8)"
+      ]
+    }
+  ],
+  "hallazgos": [
+    {
+      "id": "H-01",
+      "tipo": "Falla",
+      "descripcion": "La aplicación aceptaba en silencio un RUT ya registrado con otro nombre o correo, creando una solicitud asociada a datos que no correspondían.",
+      "requerimiento": "RF-04",
+      "control": "SI-10",
+      "correccion": "La transacción compara el nombre y el correo normalizados; si difieren, rechaza el registro con un mensaje genérico que no revela los datos guardados.",
+      "estado": "Corregido"
+    },
+    {
+      "id": "H-02",
+      "tipo": "Falla",
+      "descripcion": "Primer despliegue del formulario respondió con error HTTP 500 porque faltaba la extensión php-mbstring.",
+      "requerimiento": "RF-01",
+      "control": "CM-2",
+      "correccion": "Se instaló php-mbstring, se reinició Apache y se incorporó al inventario de paquetes de web-18.",
+      "estado": "Corregido"
+    },
+    {
+      "id": "H-03",
+      "tipo": "Desviación",
+      "descripcion": "Apache publicaba su versión y sistema operativo en la cabecera Server.",
+      "requerimiento": "RNF-06",
+      "control": "CM-6",
+      "correccion": "ServerTokens Prod y ServerSignature Off en security.conf.",
+      "estado": "Corregido"
+    },
+    {
+      "id": "H-04",
+      "tipo": "Falla",
+      "descripcion": "La cuenta ubuntu seguía con privilegios totales por pertenecer al grupo sudo, aunque estaba bloqueada.",
+      "requerimiento": "RNF-01",
+      "control": "AC-6",
+      "correccion": "Se retiró ubuntu de los grupos sudo, adm y lxd y se dejó con shell nologin.",
+      "estado": "Corregido"
+    },
+    {
+      "id": "H-05",
+      "tipo": "Comportamiento esperado",
+      "descripcion": "Tras reiniciar las instancias el volumen LUKS queda cerrado y /respaldos deja de ser un punto de montaje, por lo que el respaldo no puede escribir.",
+      "requerimiento": "RNF-07",
+      "control": "CP-9",
+      "correccion": "El script de respaldo aborta si /respaldos no está montado y se documenta el procedimiento de reapertura; la mejora es monitorear el resultado del respaldo.",
+      "estado": "Aceptado"
+    },
+    {
+      "id": "H-06",
+      "tipo": "Riesgo",
+      "descripcion": "La aplicación solo se sirve por HTTP.",
+      "requerimiento": "RNF-06",
+      "control": "SC-8",
+      "correccion": "Habilitar HTTPS con un certificado válido y HSTS cuando exista un dominio.",
+      "estado": "Abierto"
+    }
+  ],
+  "cia": [
+    {
+      "dimension": "Confidencialidad",
+      "controles": [
+        "AC-2",
+        "AC-3",
+        "AC-3(7)",
+        "AC-6",
+        "AC-6(5)",
+        "AC-17",
+        "AC-17(2)",
+        "IA-2(1)",
+        "IA-5",
+        "SC-7",
+        "SC-7(5)",
+        "SC-7(21)",
+        "SC-23",
+        "SC-28",
+        "SC-28(1)",
+        "CP-9(8)"
+      ],
+      "descripcion": "Las cuentas individuales con MFA y mínimo privilegio, la base de datos aislada en subred privada accesible solo desde web-18 y el cifrado LUKS de los respaldos impiden que un tercero lea datos personales de los socios."
+    },
+    {
+      "dimension": "Integridad",
+      "controles": [
+        "SI-10",
+        "SI-11",
+        "SI-15",
+        "SI-7",
+        "AC-5",
+        "AC-6(10)",
+        "AU-2",
+        "AU-8",
+        "AU-9",
+        "AU-12",
+        "CM-3",
+        "CM-5",
+        "CM-6"
+      ],
+      "descripcion": "La validación de entradas, las consultas preparadas y el usuario sin UPDATE ni DELETE evitan alteraciones no previstas; la separación de funciones y el registro de auditoría permiten detectar y atribuir cambios."
+    },
+    {
+      "dimension": "Disponibilidad",
+      "controles": [
+        "CP-9",
+        "CP-9(1)",
+        "CP-4",
+        "CP-10",
+        "CP-2",
+        "SC-5",
+        "SC-6",
+        "SC-10",
+        "AC-7",
+        "AC-12"
+      ],
+      "descripcion": "El respaldo diario con restauración probada y los snapshots permiten recuperar el servicio; el límite de intentos y el cierre de sesiones protegen el acceso administrativo, y las consultas acotadas cuidan los recursos."
+    }
+  ],
+  "riesgos": [
+    {
+      "id": "R-01",
+      "riesgo": "La aplicación no autentica usuarios ni separa roles: cualquier persona con la URL puede registrar y consultar solicitudes.",
+      "impacto": "Alto",
+      "mejora": "Incorporar inicio de sesión con roles (socio, ejecutivo y administrador), contraseñas con hash y MFA para el personal.",
+      "controlMejora": "IA-2",
+      "gobierno": "Identidad"
+    },
+    {
+      "id": "R-02",
+      "riesgo": "El tráfico entre el navegador y web-18 viaja sin cifrar por HTTP.",
+      "impacto": "Alto",
+      "mejora": "Habilitar HTTPS con certificado válido, redirección obligatoria y HSTS.",
+      "controlMejora": "SC-8",
+      "gobierno": "Acceso"
+    },
+    {
+      "id": "R-03",
+      "riesgo": "El volumen LUKS se cierra al reiniciar y los respaldos fallan hasta reabrirlo a mano.",
+      "impacto": "Medio",
+      "mejora": "Monitorear el resultado del respaldo con alertas y automatizar la reapertura con un gestor de secretos.",
+      "controlMejora": "CP-9",
+      "gobierno": "Continuidad y respaldo"
+    },
+    {
+      "id": "R-04",
+      "riesgo": "El puerto SSH de web-18 depende de una IP de administración variable que se actualiza a mano.",
+      "impacto": "Medio",
+      "mejora": "Reemplazar el acceso por SSH directo con AWS Systems Manager Session Manager o una VPN.",
+      "controlMejora": "AC-17",
+      "gobierno": "Acceso"
+    },
+    {
+      "id": "R-05",
+      "riesgo": "Los respaldos y la cabecera LUKS residen en la misma instancia que la base de datos.",
+      "impacto": "Medio",
+      "mejora": "Copiar los respaldos cifrados a un almacenamiento externo en otra zona o región.",
+      "controlMejora": "CP-6",
+      "gobierno": "Continuidad y respaldo"
+    },
+    {
+      "id": "R-06",
+      "riesgo": "Los volúmenes EBS no están cifrados, salvo el contenedor LUKS de respaldos.",
+      "impacto": "Medio",
+      "mejora": "Habilitar el cifrado EBS con claves KMS en una cuenta que lo permita.",
+      "controlMejora": "SC-28",
+      "gobierno": "Acceso"
+    },
+    {
+      "id": "R-07",
+      "riesgo": "La passphrase de las llaves SSH de los usuarios no es obligatoria.",
+      "impacto": "Medio",
+      "mejora": "Exigir passphrase, rotar las llaves periódicamente y registrar su inventario.",
+      "controlMejora": "IA-5",
+      "gobierno": "Identidad"
+    },
+    {
+      "id": "R-08",
+      "riesgo": "Los registros de auditd y SSH se revisan a mano en cada instancia, sin alertas ni centralización.",
+      "impacto": "Medio",
+      "mejora": "Enviar los registros a un repositorio central (por ejemplo CloudWatch Logs) con alertas sobre eventos críticos.",
+      "controlMejora": "AU-6",
+      "gobierno": "Monitoreo"
+    },
+    {
+      "id": "R-09",
+      "riesgo": "No hay redundancia: una instancia por rol y una sola zona de disponibilidad.",
+      "impacto": "Medio",
+      "mejora": "Agregar una segunda zona con réplica de MariaDB y un balanceador de carga.",
+      "controlMejora": "CP-10",
+      "gobierno": "Continuidad y respaldo"
+    },
+    {
+      "id": "R-10",
+      "riesgo": "No existe un procedimiento en la aplicación para corregir datos de un socio con trazabilidad, porque el usuario de la aplicación no tiene UPDATE.",
+      "impacto": "Bajo",
+      "mejora": "Agregar un módulo de corrección con roles y registro de cada cambio.",
+      "controlMejora": "AU-2",
+      "gobierno": "Acceso"
+    }
+  ],
+  "gobiernoTI": [
+    {
+      "dominio": "Identidad",
+      "coherencia": "Cada persona opera con una cuenta propia por instancia y por función, sin contraseñas compartidas ni cuentas genéricas; el grupo de administración usa llave y TOTP, y la cuenta predeterminada fue deshabilitada (AC-2, IA-2(1), IA-5)."
+    },
+    {
+      "dominio": "Acceso",
+      "coherencia": "El acceso se limita por capas: Security Groups, UFW, bastión, AllowGroups y sudoers con comandos específicos. La base de datos no tiene IP pública y su usuario está restringido por origen (SC-7, AC-3, AC-6, AC-17)."
+    },
+    {
+      "dominio": "Monitoreo",
+      "coherencia": "auditd registra los comandos privilegiados y los cambios de cuentas y de sshd, y journald registra los accesos SSH; la revisión se hace con ausearch y journalctl, y la centralización queda como mejora (AU-2, AU-3, AU-12, AU-6)."
+    },
+    {
+      "dominio": "Continuidad y respaldo",
+      "coherencia": "Respaldo diario cifrado, restauración probada y snapshots de ambos volúmenes definen el procedimiento de recuperación; los riesgos de reapertura de LUKS y de falta de redundancia se registran con su mejora (CP-4, CP-9, CP-10)."
+    }
+  ]
 }
