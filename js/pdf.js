@@ -222,13 +222,14 @@ const PDFGen = {
     h2('5.4 Disponibilidad y respaldo'); tabla(['Elemento', 'Detalle y justificación'], inf.disponibilidad.map(a => [a.item, a.detalle]), [0.25, 0.75]);
     h2('5.5 Bitácora de implementación');
     tabla(['ID', 'Fecha', 'Tarea', 'Configuración realizada', 'Responsable', 'Rol', 'Evidencias'],
-      d.bitacora.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || porId(a, b)).map(b => [b.id, fecha(b.fecha), b.tarea, b.configuracion, b.responsable, b.rol, lista(b.evidencias)]), [0.07, 0.11, 0.07, 0.4, 0.14, 0.11, 0.1], { size: 7.5 });
+      d.bitacora.slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || porId(a, b)).map(b => [b.id, fecha(b.fecha), b.tarea, b.configuracion, b.responsable, b.rol, lista(b.evidencias)]), [0.07, 0.11, 0.07, 0.37, 0.14, 0.14, 0.1], { size: 7.5 });
+    asegurar(320);
     h2('5.6 Evidencias');
     if (!d.evidencias.length) vacio('Sin evidencias registradas.');
     for (const e of por(d.evidencias, porId)) {
       const img = await imagenDe(e.imagen);
       let w = 0, hh = 0;
-      if (img) { const k = Math.min(300 / img.width, 190 / img.height, 1); w = img.width * k; hh = img.height * k; }
+      if (img) { const k = Math.min(440 / img.width, 270 / img.height, 1); w = img.width * k; hh = img.height * k; }
       asegurar(70 + hh);
       texto(e.id + ' · ' + e.titulo, { size: 10, bold: true, gap: 2 });
       texto(e.descripcion || '(sin descripción)', { size: 9, gap: 2 });
