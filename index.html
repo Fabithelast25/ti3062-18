@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de gestión · TI3062 · Proyecto 18</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="menu">
+      <div class="marca">
+        <span class="marca-sigla">TI3062</span>
+        <span class="marca-nombre">Proyecto Integrador Cloud</span>
+        <span class="marca-lista">Lista N° 18</span>
+      </div>
+      <nav id="nav" aria-label="Módulos"></nav>
+      <div class="datos-acciones">
+        <button type="button" id="btn-exportar" class="btn btn-claro">Exportar JSON</button>
+        <button type="button" id="btn-importar" class="btn btn-claro">Importar JSON</button>
+        <button type="button" id="btn-restablecer" class="btn btn-claro">Restablecer desde el repositorio</button>
+        <input type="file" id="archivo-importar" accept="application/json,.json" hidden>
+        <p class="nota-guardado" id="estado-guardado">Datos guardados en este navegador</p>
+      </div>
+    </aside>
+    <main id="contenido" tabindex="-1"></main>
+  </div>
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/estado.js"></script>
+  <script src="js/tabla.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
