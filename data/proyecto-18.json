@@ -463,7 +463,7 @@
       {
         "nombre": "Ubuntu Server 24.04 y paquetes apt",
         "descripcion": "MariaDB, PHP 8.3, Apache, auditd, UFW, cryptsetup y libpam-google-authenticator.",
-        "impacto": "Bd-18 necesitó una salida temporal a Internet (NAT) solo para instalar paquetes."
+        "impacto": "La instancia bd-18 necesitó una salida temporal a Internet (NAT) solo para instalar paquetes."
       },
       {
         "nombre": "Aplicación TOTP en el celular del administrador",
@@ -713,7 +713,7 @@
   ],
   "seleccion": {
     "proveedor": "AWS",
-    "justificacion": "AWS cumple los RF/RNF con el menor esfuerzo de integración: la VPC con subred privada sin ruta a Internet y la referencia entre Security Groups satisfacen RNF-02 y RNF-03; los snapshots EBS y el respaldo en volumen LUKS cubren RNF-04 y RNF-07; y el acceso por bastión con llaves y TOTP cubre RNF-01. Las tres alternativas tienen un costo mensual similar (USD 15,87 a 18,83), por lo que el costo no es el factor decisivo. La diferencia la hace que AWS es el proveedor de la asignatura, con un entorno institucional (Learner Lab) que permite evidenciar y defender la solución, y con los mismos controles equivalentes en los otros proveedores.",
+    "justificacion": "AWS cumple los RF/RNF con el menor esfuerzo de integración: la VPC con subred privada sin ruta a Internet y la referencia entre Security Groups satisfacen RNF-02 y RNF-03; los snapshots EBS y el respaldo en volumen LUKS cubren RNF-04 y RNF-07; y el acceso por bastión con llaves y TOTP cubre RNF-01. Las tres alternativas tienen un costo mensual similar (USD 15,87 a 18,83), por lo que el costo no es el factor decisivo. La diferencia la hace que AWS es el proveedor de la asignatura y ofrece un entorno institucional (Learner Lab) que permite evidenciar y defender la solución; los otros proveedores tendrían controles equivalentes, pero habría que rehacer toda la configuración.",
     "zona": "us-east-1a",
     "justificacionZona": "Ambas instancias y sus volúmenes están en la misma zona de disponibilidad para evitar latencia y costo de tráfico entre zonas y para simplificar los Security Groups. Se acepta como limitación la falta de redundancia entre zonas, que se mitiga con el respaldo diario cifrado, la restauración probada y los snapshots de ambos volúmenes (RNF-07)."
   },
